@@ -24,3 +24,6 @@ cd <repository-name>
 npm i
 npm run dev
 ```
+
+The original homepage remains at `/`. Browse treatments at `/services/` and open
+individual treatment pages from the service cards.

@@ -1,8 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, ChevronDown, Menu, MessageCircle, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, Menu, MessageCircle, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BOOKING_URL, REVIEW_INTERVAL_MS, openingHours, spaServices } from "@/lib/spa-services";
+import { spaCatalog, spaCatalogPath } from "@/lib/spa-catalog";
 import p1 from "@/assets/photo1.jpg";
 import p2 from "@/assets/photo2.jpg";
 import p3 from "@/assets/photo3.jpg";
@@ -46,7 +47,19 @@ export const Route = createFileRoute("/")({
   component: Index,
 });
 
-const nav = [["Treatments", "#treatments"], ["About", "#about"], ["Results", "#results"], ["Reviews", "#reviews"], ["Visit", "#visit"]] as const;
+const nav = [["Services", "/services/"], ["About", "#about"], ["Treatment", "#treatments"], ["Result", "#results"], ["Reviews", "#reviews"], ["Visit", "#visit"]] as const;
+
+const serviceDetailPath = (name: string) => {
+  const normalized = name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const aliases: Record<string, string> = {
+    "customized smart peels": "customized smart peel",
+  };
+  const lookupName = aliases[normalized] ?? normalized;
+  const match = spaCatalog.find((service) =>
+    service.name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim() === lookupName
+  );
+  return match ? `/services/${spaCatalogPath(match)}` : "/services/";
+};
 
 const treatments = [
   { name: "New Client Special", price: "$250", time: "120 min", desc: "A complete first visit with a Deluxe HydraFacial, dermaplaning, Celluma LED and a full facial massage.", image: p1, label: "The complete introduction" },
@@ -125,13 +138,13 @@ function Index() {
       <header className="topbar">
         <a href="#top" aria-label="SilkGlow Spa home"><Logo /></a>
         <nav className="desktop-nav" aria-label="Main navigation">
-          {nav.map(([label, href], index) => (
-            <a key={href} href={href}>{label}{index < 2 && <ChevronDown aria-hidden="true" />}</a>
+          {nav.map(([label, href]) => (
+            <a key={href} href={href}>{label}</a>
           ))}
         </nav>
         <div className="top-actions">
           <a className="text-link" href={TEL}>Call us</a>
-          <Button asChild variant="outline" className="pill-button glass-button"><a href="#treatments">Explore services</a></Button>
+          <Button asChild variant="outline" className="pill-button glass-button"><a href="/services/">Explore services</a></Button>
           <Button type="button" variant="ghost" size="icon" className="menu-button" aria-label={menuOpen ? "Close menu" : "Open menu"} onClick={() => setMenuOpen((value) => !value)}>{menuOpen ? <X /> : <Menu />}</Button>
         </div>
       </header>
@@ -148,7 +161,7 @@ function Index() {
           <p className="hero-intro">Personalized treatments that meet your skin where it is—and help it become its healthiest, brightest self.</p>
           <div className="hero-buttons">
             <Button asChild className="pill-button light-button"><a href={BOOK} target="_blank" rel="noreferrer">Book an appointment</a></Button>
-            <Button asChild className="pill-button acid-button"><a href="#treatments">View services <ArrowRight /></a></Button>
+            <Button asChild className="pill-button acid-button"><a href="/services/">View services <ArrowRight /></a></Button>
           </div>
         </div>
         <div className="hero-dots">{heroSlides.map((_, i) => <Button key={i} variant="ghost" size="icon" type="button" aria-label={`Show slide ${i + 1}`} aria-pressed={i === heroIndex} className={i === heroIndex ? "is-active" : ""} onClick={() => setHeroIndex(i)} />)}</div>
@@ -172,12 +185,17 @@ function Index() {
             <div className="slides-track" style={{ transform: `translateX(calc(-${active} * var(--slide-step)))` }}>
               {treatments.map((treatment, index) => (
                 <article key={treatment.name} className={`treatment-slide ${index === active ? "is-active" : ""}`}>
-                  <img src={treatment.image} alt="" loading={index === 0 ? "eager" : "lazy"} />
+                  <a className="treatment-slide-image-link" href={serviceDetailPath(treatment.name)} aria-label={`More information about ${treatment.name}`}>
+                    <img src={treatment.image} alt={treatment.name} loading={index === 0 ? "eager" : "lazy"} />
+                  </a>
                   <div className="slide-copy">
                     <span className="eyebrow">{treatment.label}</span>
                     <h3>{treatment.name}</h3>
                     <p>{treatment.desc}</p>
                     {treatment.price && <strong>{treatment.price}</strong>}
+                    <a className="slide-service-link" href={serviceDetailPath(treatment.name)} aria-label={`More information about ${treatment.name}`}>
+                      More information <ArrowRight aria-hidden="true" />
+                    </a>
                   </div>
                 </article>
               ))}
@@ -195,12 +213,29 @@ function Index() {
           <p>Not sure where to start? Try the client favorite New Client Special — a 120-minute customized facial including consultation, personalized treatment, and relaxing massage.</p>
         </div>
         <ul className="certification-list" data-reveal>{["CERTIFIED AESTHETICIAN", "ACNE EXPERT", "HYDRAFACIAL PRO", "LIRA CERTIFIED"].map((label) => <li key={label}>{label}</li>)}</ul>
-        <div className="welcome-actions"><Button asChild className="pill-button dark-button"><a href="#about">ABOUT TAMI</a></Button><Button asChild variant="outline" className="pill-button"><a href="#services">VIEW SERVICES</a></Button></div>
+        <div className="welcome-actions"><Button asChild className="pill-button dark-button"><a href="#about">ABOUT TAMI</a></Button><Button asChild variant="outline" className="pill-button"><a href="/services/">VIEW SERVICES</a></Button></div>
       </section>
 
       <section id="services" className="services-section" aria-labelledby="services-title">
         <div className="services-heading" data-reveal><div><p className="eyebrow">WHAT WE OFFER</p><h2 id="services-title">Treatments for<br /><em>Every Skin Concern</em></h2></div><span className="eyebrow">SERVICES</span></div>
-        <div className="service-list">{spaServices.map((service) => <Button asChild variant="ghost" className="service-row" key={service.name}><a href={BOOK} target="_blank" rel="noreferrer" aria-label={`Book ${service.name}`}><span className="service-details"><strong>{service.name}</strong><span>{service.description}</span></span><span className="service-duration">{service.duration}</span><span className="service-book">BOOK NOW <ArrowRight aria-hidden="true" /></span></a></Button>)}</div>
+        <div className="service-list">
+          {spaServices.map((service) => (
+            <div className="service-row" key={service.name}>
+              <span className="service-details">
+                <strong>{service.name}</strong>
+                <span>{service.description}</span>
+              </span>
+              <span className="service-duration">{"duration" in service ? service.duration : "Personalized"}</span>
+              <a className="service-more-info" href={serviceDetailPath(service.name)}>
+                MORE INFO <ArrowRight aria-hidden="true" />
+              </a>
+              <a className="service-book" href={BOOK} target="_blank" rel="noreferrer" aria-label={`Book ${service.name}`}>
+                BOOK NOW <ArrowRight aria-hidden="true" />
+              </a>
+            </div>
+          ))}
+        </div>
+        <div className="service-page-home-link"><a href="/services/">Explore treatment details <ArrowRight aria-hidden="true" /></a></div>
       </section>
 
       <section id="about" className="about-band">
